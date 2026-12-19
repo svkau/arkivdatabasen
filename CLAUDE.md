@@ -152,3 +152,31 @@ enhetsid anges.
 
 Ja, det var allt jag kommer på just nu.
 Fråga mig om allt som är oklart.
+
+## Beslut (december 2026)
+
+- **Ansvarig enhet** (`AnsvarigEnhet`) är en egen modell, 1:1 mot arkivbildaren
+  (samma aid). Bara grupp-id lagras; namn, orgnr och enhetsid hämtas från
+  arkivbildarens giltiga värden. Ingen historik: en ansvarig enhet som upphör
+  tas bort (först när ingen arkivbildare hänvisar till den).
+- **Arkivbildarens ansvarig** (`Arkivbildare.ansvarig`) saknar historik.
+- **Organisationsnummer** är ett fast värde på arkivbildaren som aldrig ändras
+  och som kan saknas. `orgnrs.csv` används inte.
+- **Enhetstyp** innehåller bara indelningssystemets koder (FOR, FORE, SAM,
+  PSAM, STI, SVK). Arkivbildare utanför indelningssystemet (stiftelser, bolag,
+  nationella organ m.m.) får i stället en `Arkivbildarkategori`.
+  PSAM = partiell samfällighet (Samfälligheten Gotlands kyrkor, Göteborgs
+  begravningssamfällighet). SVK = Nationell nivå/Trossamfundet Svenska kyrkan.
+- **Egenskaper**: högst ett värde utan slutdatum (databasvillkor), och
+  perioderna får inte överlappa (kontrolleras i admin och av
+  `manage.py kontrollera_register`).
+- **Arkiv** är en egen modell, inline under arkivbildaren i admin.
+- **Databas**: SQLite.
+- **API**: läs-API med nycklar (Django REST Framework +
+  djangorestframework-api-key). Tjänsten ska köras publikt på egen VPS.
+- **Indelningssystemets officiella API**
+  (`https://api.svenskakyrkan.se/enheter/kyrklig-organisation/v1/`, öppet, se
+  systembeskrivningen i start-data) används för kontroll av enhetsdata och för
+  förslag vid den årliga uppdateringen. Förslag godkänns manuellt, eftersom
+  arkivansvaret inte alltid följer den ekonomiska föräldern.
+- **Massuppdatering**: admin-åtgärden "Byt ansvarig enhet".
