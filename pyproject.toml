@@ -4,6 +4,8 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "django>=6.1.4",
+    "djangorestframework>=3.18.3",
+    "djangorestframework-api-key>=3.1.0",
 ]
 
 [dependency-groups]
