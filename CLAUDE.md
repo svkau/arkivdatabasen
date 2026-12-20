@@ -183,3 +183,22 @@ Fråga mig om allt som är oklart.
   förslag vid den årliga uppdateringen. Förslag godkänns manuellt, eftersom
   arkivansvaret inte alltid följer den ekonomiska föräldern.
 - **Massuppdatering**: admin-åtgärden "Byt ansvarig enhet".
+- **Årlig uppdatering** (`register/arsandringar.py`): förslag tas fram från
+  indelningssystemet och genomförs i admin. Strikt på organisationsnummer:
+  nytt orgnr ger alltid ny arkivbildare, även om indelningssystemet ser
+  enheten som en fortsättning (t.ex. Hjo 2027). Enhetsid används aldrig som
+  identitet eftersom det byts vid varje liten förändring.
+- **Arkivansvar**: verksamma arkivbildare har sin ekonomiska enhet (sig själv
+  eller ekonomisk förälder) som ansvarig. Upphörda behåller ansvarig om den
+  fortfarande är ekonomisk enhet, annars ärvs ansvaret via ekonomisk
+  övergång (i andra hand standardövergång). Regeln stämmer med användarens
+  manuella sammanställning för 2027.
+- **Aid** tilldelas manuellt; förslagen följer praxis: pastorat får nästa
+  lediga tiotal i 9000-serien, församlingar ett nummer nära föregångaren
+  eller en tidigare arkivbildare med samma namn (luckor lämnas med avsikt).
+- **Arkiv-id**: `SE/SVK/<aid sex siffror, nollutfyllt>/<nnn>`. Nya
+  arkivbildare får 001 (församlings-/pastoratsarkiv, KlaSL2016_1.0, SvKB
+  2017:1), och om de är ekonomiska även 003 (BV) och 004 (KAE).
+- **FORE → FOR**: BV- och KAE-arkiven avslutas, församlingsarkivet fortsätter.
+  Upphörande arkivbildare får slutdatum 31/12 på alla värden och arkiv.
+- **Grupp-id** får vara tomt tills gruppen har skapats i ESSArch.

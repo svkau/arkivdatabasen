@@ -21,8 +21,31 @@ Admin finns på <http://127.0.0.1:8000/admin/>.
 - `importera_startdata KATALOG [--rensa]`: importerar CSV-filerna och
   rapporterar avvikelser.
 - `kontrollera_register [--datum ÅÅÅÅ-MM-DD]`: listar avvikelser, t.ex.
-  överlappande perioder, värden utanför arkivbildarens period och verksamma
-  arkivbildare utan giltig ansvarig enhet.
+  överlappande perioder, värden utanför arkivbildarens period, verksamma
+  arkivbildare utan giltig ansvarig enhet och felaktiga arkiv-id.
+- `jamfor_med_indelning [--ar ÅÅÅÅ]`: jämför registret med indelningssystemet.
+- `foresla_arsandringar [--ar ÅÅÅÅ]`: tar fram ändringsförslag (se nedan).
+
+## Årlig uppdatering
+
+Indelningssystemet publicerar nästa års indelning i förväg. Så här förs
+ändringarna in:
+
+1. `uv run python manage.py jamfor_med_indelning --ar <i år>`: kontrollera att
+   registret stämmer med indelningssystemet innan förslagen tas fram.
+2. `uv run python manage.py foresla_arsandringar --ar <nästa år>`: tar fram
+   ändringsförslag och sparar dem. Körs kommandot igen ersätts de förslag som
+   ännu inte behandlats.
+3. Granska förslagen i admin under *Ändringsförslag*. Förslag med anmärkning
+   behöver särskild uppmärksamhet. Justera föreslaget aid för nya
+   arkivbildare och ny ansvarig där det behövs.
+4. Markera förslagen och välj *Genomför markerade förslag*. De genomförs i rätt
+   ordning (nya arkivbildare, ändringar, upphörande, arkivansvar, borttagna
+   ansvariga enheter) och avbryts vid första fel.
+5. Fyll i grupp-id för nya ansvariga enheter när grupperna finns i ESSArch
+   (filtrera på tomt grupp-id under *Ansvariga enheter*).
+6. `jamfor_med_indelning --ar <nästa år>` och `kontrollera_register` ska därefter
+   inte visa några skillnader.
 
 ## REST API (läsning)
 
