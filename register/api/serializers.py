@@ -12,41 +12,19 @@ from django.urls import reverse
 from rest_framework import serializers
 
 from register.models import (
+    EGENSKAP_NAMN,
     AnsvarigEnhet,
     Arkiv,
     Arkivbildare,
     Egenskap,
     Enhetsid,
-    EnhetstypVarde,
     Lkf,
     Namn,
     Samf,
     Skp,
+    relaterat_namn,
+    varde_vid,
 )
-
-#: Egenskapernas namn i API:et.
-API_EGENSKAPER: dict[str, type[Egenskap]] = {
-    'namn': Namn,
-    'enhetsid': Enhetsid,
-    'enhetstyp': EnhetstypVarde,
-    'lkf': Lkf,
-    'samf': Samf,
-    'skp': Skp,
-}
-
-
-def relaterat_namn(modell: type[Egenskap]) -> str:
-    """Namnet på arkivbildarens relation till egenskapsmodellen, t.ex. ``namn_set``."""
-    return f'{modell._meta.model_name}_set'
-
-
-def varde_vid(poster, datum: datetime.date):
-    """Värdet bland ``poster`` som gäller vid ``datum``, eller None."""
-    giltiga = [
-        p for p in poster if p.valid_from <= datum and (p.valid_to is None or p.valid_to >= datum)
-    ]
-    return max(giltiga, key=lambda p: p.valid_from).varde if giltiga else None
-
 
 class EgenskapSerializer(serializers.Serializer):
     varde = serializers.ReadOnlyField()
@@ -126,7 +104,7 @@ class ArkivbildareDetaljSerializer(ArkivbildareListaSerializer):
             namn: EgenskapSerializer(
                 sorted(getattr(obj, relaterat_namn(modell)).all(), key=lambda p: p.valid_from), many=True
             ).data
-            for namn, modell in API_EGENSKAPER.items()
+            for namn, modell in EGENSKAP_NAMN.items()
         }
 
 

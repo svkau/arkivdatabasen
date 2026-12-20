@@ -7,10 +7,11 @@ kan rapporteras, t.ex. efter import eller inför den årliga uppdateringen.
 from __future__ import annotations
 
 import datetime
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 
-from .models import EGENSKAPER, Arkivbildare, Enhetsid, giltig_pa_q, hitta_overlapp
+from .models import EGENSKAPER, Arkiv, Arkivbildare, Enhetsid, giltig_pa_q, hitta_overlapp
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,21 @@ def kontrollera_dubbla_enhetsid(datum: datetime.date | None = None) -> list[Avvi
     ]
 
 
+SVK_ARKIV_ID = re.compile(r'SE/SVK/(\d+)/\d+')
+
+
+def kontrollera_arkiv_id() -> list[Avvikelse]:
+    """Arkiv-id i serien SE/SVK ska ha sexsiffrigt, nollutfyllt aid som stämmer med arkivbildaren."""
+    avvikelser = []
+    for arkiv_id, aid in Arkiv.objects.filter(arkiv_id__startswith='SE/SVK/').values_list('arkiv_id', 'arkivbildare_id'):
+        traff = SVK_ARKIV_ID.fullmatch(arkiv_id)
+        if traff is None or len(traff.group(1)) != 6:
+            avvikelser.append(Avvikelse('arkiv_id_format', aid, f'{arkiv_id} har inte formen SE/SVK/nnnnnn/nnn'))
+        elif int(traff.group(1)) != aid:
+            avvikelser.append(Avvikelse('arkiv_id_aid', aid, f'{arkiv_id} hör till arkivbildare {aid}'))
+    return avvikelser
+
+
 def kontrollera_allt(datum: datetime.date | None = None) -> list[Avvikelse]:
     """Kör alla kontroller."""
     return (
@@ -113,4 +129,5 @@ def kontrollera_allt(datum: datetime.date | None = None) -> list[Avvikelse]:
         + kontrollera_utanfor_period()
         + kontrollera_ansvar(datum)
         + kontrollera_dubbla_enhetsid(datum)
+        + kontrollera_arkiv_id()
     )
