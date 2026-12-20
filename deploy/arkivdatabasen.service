@@ -1,0 +1,27 @@
+# systemd-unit för Arkivdatabasen.
+# Installeras som /etc/systemd/system/arkivdatabasen.service
+[Unit]
+Description=Arkivdatabasen (gunicorn)
+After=network.target
+
+[Service]
+Type=notify
+User=arkivdatabasen
+Group=arkivdatabasen
+WorkingDirectory=/opt/arkivdatabasen
+EnvironmentFile=/etc/arkivdatabasen/env
+# Två arbetsprocesser räcker: SQLite tillåter bara en skrivare åt gången.
+ExecStart=/opt/arkivdatabasen/.venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8102 --workers 2 --access-logfile -
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+
+# Härdning: tjänsten får bara skriva i databaskatalogen.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/arkivdatabasen
+
+[Install]
+WantedBy=multi-user.target
