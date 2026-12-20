@@ -84,3 +84,7 @@ eller utan bindestreck. Listor sidindelas med 100 poster per sida (`page=`).
 ```sh
 uv run pytest
 ```
+
+## Licens
+
+MIT, se [LICENSE](LICENSE).
