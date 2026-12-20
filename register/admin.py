@@ -7,6 +7,7 @@ egenskaper och arkiven ligger som inlines.
 from __future__ import annotations
 
 import datetime
+import json
 
 from django import forms
 from django.contrib import admin, messages
@@ -14,9 +15,13 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count, F
 from django.http import HttpRequest
 from django.template.response import TemplateResponse
+from django.utils.html import format_html
+
+from . import arsandringar
 
 from .models import (
     EGENSKAPER,
+    Andringsforslag,
     AnsvarigEnhet,
     Arkiv,
     Arkivbildare,
@@ -239,6 +244,7 @@ class AnsvarigEnhetAdmin(admin.ModelAdmin):
     search_fields = ('=arkivbildare__aid', '=arkivbildare__orgnr', '=grupp_id', 'arkivbildare__namn_set__varde',
                      '=arkivbildare__enhetsid_set__varde')
     search_help_text = 'Sök på aid, organisationsnummer, grupp-id, enhetsid eller namn.'
+    list_filter = (('grupp_id', admin.EmptyFieldListFilter),)
     autocomplete_fields = ('arkivbildare',)
     ordering = ('arkivbildare',)
     list_per_page = 100
@@ -274,3 +280,86 @@ class ArkivAdmin(admin.ModelAdmin):
 class ArkivbildarkategoriAdmin(admin.ModelAdmin):
     list_display = ('namn', 'beskrivning')
     search_fields = ('namn',)
+
+
+class HarAnmarkningFilter(admin.SimpleListFilter):
+    title = 'anmärkning'
+    parameter_name = 'anmarkning'
+
+    def lookups(self, request, model_admin):
+        return (('ja', 'Har anmärkning'), ('nej', 'Utan anmärkning'))
+
+    def queryset(self, request, queryset):
+        if self.value() == 'ja':
+            return queryset.exclude(anmarkning='')
+        if self.value() == 'nej':
+            return queryset.filter(anmarkning='')
+        return queryset
+
+
+@admin.register(Andringsforslag)
+class AndringsforslagAdmin(admin.ModelAdmin):
+    """Granskning och genomförande av årliga ändringsförslag."""
+
+    list_display = ('id', 'ar', 'typ', 'status', 'aid', 'namn', 'beskrivning', 'ny_ansvarig_orgnr', 'har_anmarkning')
+    list_display_links = ('id', 'namn')
+    list_filter = ('ar', 'status', 'typ', HarAnmarkningFilter)
+    search_fields = ('namn', 'orgnr', '=aid', 'beskrivning')
+    actions = ['genomfor_markerade', 'avvisa_markerade']
+    list_per_page = 200
+    readonly_fields = ('ar', 'typ', 'status', 'orgnr', 'namn', 'beskrivning', 'detaljer_formaterade', 'skapad',
+                       'genomford')
+    fields = ('ar', 'typ', 'status', 'aid', 'orgnr', 'namn', 'ny_ansvarig_orgnr', 'beskrivning', 'anmarkning',
+              'detaljer_formaterade', 'skapad', 'genomford')
+
+    def get_ordering(self, request):
+        return ('ar', 'typ', 'id')
+
+    def has_add_permission(self, request) -> bool:
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        last = list(self.readonly_fields)
+        if obj is None or obj.status != Andringsforslag.Status.FORESLAGEN:
+            return [*last, 'aid', 'ny_ansvarig_orgnr', 'anmarkning']
+        if obj.typ != Andringsforslag.Typ.NY:
+            last.append('aid')
+        if obj.typ not in (Andringsforslag.Typ.NY, Andringsforslag.Typ.ANSVARIG):
+            last.append('ny_ansvarig_orgnr')
+        return last
+
+    @admin.display(description='anm.', boolean=True)
+    def har_anmarkning(self, obj: Andringsforslag) -> bool:
+        return bool(obj.anmarkning)
+
+    @admin.display(description='detaljer')
+    def detaljer_formaterade(self, obj: Andringsforslag) -> str:
+        return format_html('<pre>{}</pre>', json.dumps(obj.detaljer, ensure_ascii=False, indent=2))
+
+    @admin.action(description='Genomför markerade förslag')
+    def genomfor_markerade(self, request: HttpRequest, queryset):
+        forslag = arsandringar.sortera_for_genomforande(
+            queryset.filter(status=Andringsforslag.Status.FORESLAGEN)
+        )
+        genomforda = 0
+        for f in forslag:
+            try:
+                arsandringar.genomfor(f)
+            except arsandringar.GenomforandeFel as fel:
+                self.message_user(
+                    request,
+                    f'Förslag {f.pk} ({f}) kunde inte genomföras: {fel} '
+                    f'{genomforda} förslag genomfördes före felet; övriga är orörda.',
+                    messages.ERROR,
+                )
+                return
+            self.log_change(request, f, 'Genomfört.')
+            genomforda += 1
+        self.message_user(request, f'{genomforda} förslag genomfördes.', messages.SUCCESS)
+
+    @admin.action(description='Avvisa markerade förslag')
+    def avvisa_markerade(self, request: HttpRequest, queryset):
+        antal = queryset.filter(status=Andringsforslag.Status.FORESLAGEN).update(
+            status=Andringsforslag.Status.AVVISAD
+        )
+        self.message_user(request, f'{antal} förslag avvisades.', messages.SUCCESS)

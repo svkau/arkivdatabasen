@@ -9,19 +9,13 @@ from __future__ import annotations
 
 import datetime
 
-from django.db.models import Count, Prefetch
+from django.db.models import Count
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
 
-from register.models import AnsvarigEnhet, Arkivbildare, Enhetsid, giltig_pa_q
+from register.models import EGENSKAP_NAMN, AnsvarigEnhet, Arkivbildare, Enhetsid, giltig_pa_q, relaterat_namn
 
-from .serializers import (
-    API_EGENSKAPER,
-    AnsvarigEnhetSerializer,
-    ArkivbildareDetaljSerializer,
-    ArkivbildareListaSerializer,
-    relaterat_namn,
-)
+from .serializers import AnsvarigEnhetSerializer, ArkivbildareDetaljSerializer, ArkivbildareListaSerializer
 
 SANT = {'true', '1', 'ja'}
 FALSKT = {'false', '0', 'nej'}
@@ -89,7 +83,7 @@ class ArkivbildareViewSet(DatumMixin, viewsets.ReadOnlyModelViewSet):
 
         if self.action != 'list':
             return qs.select_related('ansvarig__arkivbildare', 'ansvarig_enhet').prefetch_related(
-                'arkiv', *(relaterat_namn(m) for m in API_EGENSKAPER.values())
+                'arkiv', *(relaterat_namn(m) for m in EGENSKAP_NAMN.values())
             )
 
         if (aid := las_heltal(self.request, 'aid')) is not None:

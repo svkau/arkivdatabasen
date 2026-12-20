@@ -215,7 +215,13 @@ class AnsvarigEnhet(models.Model):
         primary_key=True,
         related_name='ansvarig_enhet',
     )
-    grupp_id = models.PositiveIntegerField('grupp-id i ESSArch', unique=True)
+    grupp_id = models.PositiveIntegerField(
+        'grupp-id i ESSArch',
+        unique=True,
+        null=True,
+        blank=True,
+        help_text='Kan lämnas tomt tills gruppen har skapats i ESSArch.',
+    )
 
     objects = AnsvarigEnhetQuerySet.as_manager()
 
@@ -343,6 +349,30 @@ class Skp(Egenskap):
 #: Alla konkreta egenskapsmodeller, i den ordning de visas.
 EGENSKAPER: tuple[type[Egenskap], ...] = (Namn, Enhetsid, EnhetstypVarde, Lkf, Samf, Skp)
 
+#: Egenskapernas korta namn, som används i API:et och vid jämförelse med indelningssystemet.
+EGENSKAP_NAMN: dict[str, type[Egenskap]] = {
+    'namn': Namn,
+    'enhetsid': Enhetsid,
+    'enhetstyp': EnhetstypVarde,
+    'lkf': Lkf,
+    'samf': Samf,
+    'skp': Skp,
+}
+
+
+def relaterat_namn(modell: type[Egenskap]) -> str:
+    """Namnet på arkivbildarens relation till egenskapsmodellen, t.ex. ``namn_set``."""
+    return f'{modell._meta.model_name}_set'
+
+
+def varde_vid(poster: Iterable[Egenskap], datum: datetime.date):
+    """Värdet bland ``poster`` som gäller vid ``datum``, eller None.
+
+    Arbetar på redan hämtade poster, t.ex. från ``prefetch_related``.
+    """
+    giltiga = [p for p in poster if p.valid_from <= datum and (p.valid_to is None or p.valid_to >= datum)]
+    return max(giltiga, key=lambda p: p.valid_from).varde if giltiga else None
+
 
 class Arkiv(models.Model):
     """Ett arkiv som tillhör en arkivbildare."""
@@ -368,3 +398,65 @@ class Arkiv(models.Model):
 
     def __str__(self) -> str:
         return f'{self.arkiv_id} {self.namn}'
+
+
+class Andringsforslag(models.Model):
+    """Ett förslag till ändring i registret inför ett nytt år, framtaget från indelningssystemet.
+
+    Förslagen granskas och genomförs i admin. Typen avgör i vilken ordning de
+    genomförs (se ``Typ.ORDNING``), eftersom t.ex. en ny ansvarig enhet måste
+    finnas innan arkivansvaret kan flyttas till den.
+    """
+
+    class Typ(models.TextChoices):
+        NY = 'ny', 'Ny arkivbildare'
+        ANDRING = 'andring', 'Ändrade värden'
+        UPPHOR = 'upphor', 'Arkivbildaren upphör'
+        ANSVARIG = 'ansvarig', 'Arkivansvaret flyttas'
+        TA_BORT_ANSVARIG_ENHET = 'ta_bort_ansvarig_enhet', 'Ansvarig enhet tas bort'
+
+    class Status(models.TextChoices):
+        FORESLAGEN = 'foreslagen', 'Föreslagen'
+        GENOMFORD = 'genomford', 'Genomförd'
+        AVVISAD = 'avvisad', 'Avvisad'
+
+    #: Ordning som förslagstyperna genomförs i.
+    ORDNING = (Typ.NY, Typ.ANDRING, Typ.UPPHOR, Typ.ANSVARIG, Typ.TA_BORT_ANSVARIG_ENHET)
+
+    ar = models.PositiveSmallIntegerField('år')
+    typ = models.CharField(max_length=30, choices=Typ.choices)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.FORESLAGEN)
+    aid = models.PositiveIntegerField(
+        'aid',
+        null=True,
+        blank=True,
+        help_text='Arkivbildarens aid. För nya arkivbildare är det ett förslag som kan ändras.',
+    )
+    orgnr = models.CharField('organisationsnummer', max_length=10, blank=True)
+    namn = models.CharField(max_length=200, blank=True)
+    ny_ansvarig_orgnr = models.CharField(
+        'ny ansvarig (orgnr)',
+        max_length=10,
+        blank=True,
+        validators=[ORGNR_VALIDATOR],
+        help_text='Organisationsnummer för den enhet som ska ha arkivansvaret.',
+    )
+    beskrivning = models.TextField()
+    anmarkning = models.TextField(
+        'anmärkning', blank=True, help_text='Sådant som behöver granskas särskilt innan förslaget genomförs.'
+    )
+    detaljer = models.JSONField(default=dict, blank=True)
+    skapad = models.DateTimeField(auto_now_add=True)
+    genomford = models.DateTimeField('genomförd', null=True, blank=True)
+
+    class Meta:
+        ordering = ['ar', 'id']
+        verbose_name = 'ändringsförslag'
+        verbose_name_plural = 'ändringsförslag'
+
+    def __str__(self) -> str:
+        return f'{self.ar} {self.get_typ_display()}: {self.namn or self.aid}'
+
+    @property
+    def ordningstal(self) -> int:
+        return self.ORDNING.index(self.typ)
