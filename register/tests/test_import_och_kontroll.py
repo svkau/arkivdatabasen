@@ -128,3 +128,15 @@ class TestKontroll:
         ut = StringIO()
         call_command('kontrollera_register', '--datum', '2026-01-01', stdout=ut)
         assert '0 avvikelser' in ut.getvalue()
+
+
+@pytest.mark.django_db
+class TestArkivId:
+    def test_kort_aid_och_fel_arkivbildare_flaggas(self, forsamling, pastorat):
+        Arkiv.objects.create(arkiv_id='SE/SVK/9001/001', arkivbildare=pastorat, namn='X', valid_from=D(2014, 1, 1))
+        Arkiv.objects.create(arkiv_id='SE/SVK/009001/002', arkivbildare=forsamling, namn='Y', valid_from=D(2014, 1, 1))
+        Arkiv.objects.create(arkiv_id='SE/SVK/009002/001', arkivbildare=forsamling, namn='Z', valid_from=D(2014, 1, 1))
+        Arkiv.objects.create(arkiv_id='SE/C020/000012/ark0161', arkivbildare=forsamling, namn='Ö',
+                             valid_from=D(2014, 1, 1))
+        assert {(a.kod, a.aid) for a in kontroll.kontrollera_arkiv_id()} == {
+            ('arkiv_id_format', 9001), ('arkiv_id_aid', 9002)}
