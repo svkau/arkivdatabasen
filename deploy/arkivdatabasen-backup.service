@@ -1,0 +1,9 @@
+# Installeras som /etc/systemd/system/arkivdatabasen-backup.service
+[Unit]
+Description=Säkerhetskopiera Arkivdatabasens databas
+
+[Service]
+Type=oneshot
+User=arkivdatabasen
+Group=arkivdatabasen
+ExecStart=/opt/arkivdatabasen/deploy/sakerhetskopiera.sh

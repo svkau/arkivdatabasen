@@ -78,6 +78,11 @@ eller utan bindestreck. Listor sidindelas med 100 poster per sida (`page=`).
 | `DJANGO_SECRET_KEY` | Krävs när DEBUG är av |
 | `DJANGO_ALLOWED_HOSTS` | Kommaseparerad lista |
 | `DJANGO_DB_PATH` | Sökväg till SQLite-filen (standard `db.sqlite3`) |
+| `DJANGO_HSTS_SECONDS` | HSTS-tid i sekunder när DEBUG är av (standard `3600`) |
+
+När DEBUG är av krävs https, och `CSRF_TRUSTED_ORIGINS` sätts från
+`DJANGO_ALLOWED_HOSTS`. Installation med nginx, gunicorn och systemd beskrivs
+i [deploy/README.md](deploy/README.md).
 
 ## Tester
 

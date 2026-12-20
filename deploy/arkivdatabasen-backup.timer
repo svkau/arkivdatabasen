@@ -1,0 +1,10 @@
+# Installeras som /etc/systemd/system/arkivdatabasen-backup.timer
+[Unit]
+Description=Daglig säkerhetskopia av Arkivdatabasen
+
+[Timer]
+OnCalendar=*-*-* 03:15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -34,6 +34,25 @@ ALLOWED_HOSTS = [
     h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()
 ]
 
+# Inloggning i admin över https kräver att ursprunget är betrott.
+CSRF_TRUSTED_ORIGINS = [f'https://{h}' for h in ALLOWED_HOSTS if not h.startswith('.')]
+
+if not DEBUG:
+    # Tjänsten körs bakom nginx som avslutar TLS och sätter X-Forwarded-Proto.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # HSTS gäller bara den egna subdomänen, inte syskondomänerna.
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '3600'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+    SILENCED_SYSTEM_CHECKS = [
+        'mail.E001',  # appen skickar ingen e-post
+        'security.W005',  # medvetet: övriga subdomäner sköts separat
+        'security.W021',  # medvetet: ingen preload-lista
+    ]
+
 
 # Application definition
 

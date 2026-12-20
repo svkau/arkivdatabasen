@@ -8,6 +8,7 @@ dependencies = [
     "django>=6.1.4",
     "djangorestframework>=3.18.3",
     "djangorestframework-api-key>=3.1.0",
+    "gunicorn>=27.0.1",
 ]
 
 [dependency-groups]
