@@ -24,6 +24,29 @@ Admin finns på <http://127.0.0.1:8000/admin/>.
   överlappande perioder, värden utanför arkivbildarens period och verksamma
   arkivbildare utan giltig ansvarig enhet.
 
+## REST API (läsning)
+
+Alla anrop kräver en API-nyckel, som skapas i admin under *API Key
+Permissions › API keys*. Nyckeln visas bara en gång när den skapas.
+
+```sh
+curl -H "Authorization: Api-Key <nyckel>" "https://<värd>/api/v1/arkivbildare/?orgnr=2520030145"
+```
+
+Inloggade administratörer kan också bläddra i API:et i webbläsaren.
+
+| Ändpunkt | Filter |
+|---|---|
+| `/api/v1/arkivbildare/` | `aid`, `orgnr`, `enhetsid`, `ansvarig` (ansvarig enhets aid), `enhetstyp`, `verksam` (true/false) |
+| `/api/v1/arkivbildare/<aid>/` | Fullständig post med historik och arkiv |
+| `/api/v1/ansvariga/` | `aid`, `orgnr`, `grupp_id`, `enhetsid` |
+| `/api/v1/ansvariga/<aid>/` | |
+
+Alla ändpunkter tar `datum=ÅÅÅÅ-MM-DD` (standard: i dag). Datumet styr vilka
+tidsbundna värden (namn, enhetsid, enhetstyp m.m.) som visas och filtreras på,
+t.ex. `?enhetsid=7467&datum=2008-06-01`. Organisationsnummer kan anges med
+eller utan bindestreck. Listor sidindelas med 100 poster per sida (`page=`).
+
 ## Miljövariabler (produktion)
 
 | Variabel | Betydelse |

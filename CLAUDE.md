@@ -173,7 +173,10 @@ Fråga mig om allt som är oklart.
 - **Arkiv** är en egen modell, inline under arkivbildaren i admin.
 - **Databas**: SQLite.
 - **API**: läs-API med nycklar (Django REST Framework +
-  djangorestframework-api-key). Tjänsten ska köras publikt på egen VPS.
+  djangorestframework-api-key) under `/api/v1/`. Tjänsten ska köras publikt
+  på egen VPS. Parametern `datum` (standard i dag) styr vilka tidsbundna
+  värden som visas och filtreras på. Ansvariga enheter filtreras bara på
+  giltiga värden.
 - **Indelningssystemets officiella API**
   (`https://api.svenskakyrkan.se/enheter/kyrklig-organisation/v1/`, öppet, se
   systembeskrivningen i start-data) används för kontroll av enhetsdata och för
